@@ -4,6 +4,7 @@ import type { Category, PageRoute, Product } from '../types';
 import { STORE_IMAGES } from '../utils/format';
 import { ProductCard } from '../components/ProductCard';
 import { SafeImage } from '../components/SafeImage';
+import { supabase } from '../lib/supabase';
 
 interface HomePageProps {
   categories: Category[];
@@ -59,18 +60,12 @@ export function HomePage({
     setNewsletterMsg(null);
     setSubmitting(true);
     try {
-      const res = await fetch('/api/newsletter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setNewsletterMsg({ type: 'error', text: data.error || 'Subscription failed.' });
-      } else {
-        setNewsletterMsg({ type: 'success', text: data.message });
-        setEmail('');
-      }
+      const { error } = await supabase.from('newsletter_subscribers').upsert(
+        { email: email.trim().toLowerCase() }, { onConflict: 'email', ignoreDuplicates: true }
+      );
+      if (error) throw error;
+      setNewsletterMsg({ type: 'success', text: 'You are subscribed to Bottle Hub updates.' });
+      setEmail('');
     } catch {
       setNewsletterMsg({
         type: 'error',
