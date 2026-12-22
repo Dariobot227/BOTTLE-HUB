@@ -114,7 +114,7 @@ export function AdminPage({onCatalogChanged,onBack}:{onCatalogChanged:()=>void;o
   if(!error){refresh();onCatalogChanged();}
  };
  const toggleProduct=async(p:Product)=>{
-  const {error}=await supabase.from('products').update({is_active:!p.isAvailable}).eq('id',String(p.id));
+  const {error}=await supabase.from('products').update({is_active:!(p.isActive ?? p.isAvailable)}).eq('id',String(p.id));
   setMessage(error?.message||'Product visibility updated.');
   if(!error){refresh();onCatalogChanged();}
  };
@@ -138,7 +138,7 @@ export function AdminPage({onCatalogChanged,onBack}:{onCatalogChanged:()=>void;o
  const saveProduct=async(e:FormEvent)=>{
   e.preventDefault();setBusy(true);setMessage('');
   const slugBase=formName.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  const payload={name:formName.trim(),category_id:formCategory,price:Number(formPrice),compare_at_price:formComparePrice?Number(formComparePrice):null,stock_quantity:Number(formStock),capacity:formCapacity||null,color:formColor||null,material:formMaterial||null,sku:formSku.trim()||null,main_image_url:formImage.trim()||null,description:formDescription.trim(),is_featured:formFeatured,is_active:true};
+  const payload={name:formName.trim(),category_id:formCategory,price:Number(formPrice),compare_at_price:formComparePrice?Number(formComparePrice):null,stock_quantity:Number(formStock),capacity:formCapacity||null,color:formColor||null,material:formMaterial||null,sku:formSku.trim()||null,main_image_url:formImage.trim()||null,description:formDescription.trim(),is_featured:formFeatured,is_active:editingId?(products.find(p=>p.id===editingId)?.isActive??true):true};
   const result=editingId
    ? await supabase.from('products').update(payload).eq('id',editingId)
    : await supabase.from('products').insert({...payload,slug:slugBase+'-'+crypto.randomUUID().slice(0,5)});
@@ -213,7 +213,7 @@ export function AdminPage({onCatalogChanged,onBack}:{onCatalogChanged:()=>void;o
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
        <Metric label="Gross order value" value={money(revenue)} detail="Excludes cancelled orders" icon={CircleDollarSign} tone="teal"/>
        <Metric label="Total orders" value={orders.length} detail={`${pending} awaiting confirmation`} icon={ClipboardList} tone="blue"/>
-       <Metric label="Active products" value={products.filter(p=>p.isAvailable).length} detail={`${products.length} catalogue items total`} icon={Boxes} tone="teal"/>
+       <Metric label="Active products" value={products.filter(p=>p.isActive).length} detail={`${products.length} catalogue items total`} icon={Boxes} tone="teal"/>
        <Metric label="Stock alerts" value={lowStock+outOfStock} detail={`${lowStock} running low · ${outOfStock} out of stock`} icon={AlertTriangle} tone={lowStock+outOfStock?'amber':'blue'}/>
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.4fr_1fr]">
@@ -277,11 +277,11 @@ export function AdminPage({onCatalogChanged,onBack}:{onCatalogChanged:()=>void;o
       <div className="overflow-hidden rounded-xl border border-[#E7E8E2] bg-white">
        <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(90px,.7fr)_90px_100px_130px] gap-3 border-b border-[#EEF0EA] bg-[#FAFBF8] px-4 py-3 text-[9px] font-bold uppercase tracking-[.12em] text-[#929992] md:grid"><span>Product</span><span>Category</span><span>Price</span><span>Stock</span><span>Actions</span></div>
        {filteredProducts.length===0?<p className="p-8 text-center text-xs text-[#8A918C]">No products match your search.</p>:filteredProducts.map(p=><div key={p.id} className="grid gap-3 border-b border-[#F0F1EC] p-4 last:border-0 md:grid-cols-[minmax(0,1.6fr)_minmax(90px,.7fr)_90px_100px_130px] md:items-center md:gap-3">
-        <div className="flex min-w-0 items-center gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#F2F3EF]">{p.image?<img src={p.image} alt="" className="h-full w-full object-cover"/>:<Package size={19} className="text-[#9BA39B]"/>}</div><div className="min-w-0"><p className="truncate text-xs font-bold">{p.name}</p><p className="mt-1 text-[10px] text-[#8A918C]">{p.capacity||'No size'}{p.colour?' · '+p.colour:''}</p><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold ${p.isAvailable?'bg-emerald-50 text-emerald-700':'bg-stone-100 text-stone-600'}`}>{p.isAvailable?'Visible':'Hidden / unavailable'}</span></div></div>
+        <div className="flex min-w-0 items-center gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#F2F3EF]">{p.image?<img src={p.image} alt="" className="h-full w-full object-cover"/>:<Package size={19} className="text-[#9BA39B]"/>}</div><div className="min-w-0"><p className="truncate text-xs font-bold">{p.name}</p><p className="mt-1 text-[10px] text-[#8A918C]">{p.capacity||'No size'}{p.colour?' · '+p.colour:''}</p><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold ${p.isActive?'bg-emerald-50 text-emerald-700':'bg-stone-100 text-stone-600'}`}>{p.isActive?'Visible':'Hidden'}</span></div></div>
         <span className="text-[11px] text-[#68716B] md:block">{p.categoryName||'Uncategorised'}</span>
         <strong className="text-xs">{money(p.price)}</strong>
         <div className="flex items-center gap-2"><span className={`text-xs font-bold ${p.availableStock<=5?'text-amber-700':'text-[#4D5951]'}`}>{p.availableStock} units</span><div className="flex gap-1"><button aria-label="Decrease stock" onClick={()=>updateStock(p,-1)} disabled={p.availableStock<=0} className="rounded border border-[#E1E3DC] px-2 py-1 text-xs disabled:opacity-30">−</button><button aria-label="Increase stock" onClick={()=>updateStock(p,1)} className="rounded border border-[#E1E3DC] px-2 py-1 text-xs">+</button></div></div>
-        <div className="flex gap-2"><button onClick={()=>startEdit(p)} className="rounded-md border border-[#DDE2DB] px-3 py-2 text-[10px] font-bold hover:bg-[#F7F8F5]">Edit</button><button onClick={()=>toggleProduct(p)} className="rounded-md border border-[#DDE2DB] px-3 py-2 text-[10px] font-bold hover:bg-[#F7F8F5]">{p.isAvailable?'Hide':'Show'}</button></div>
+        <div className="flex gap-2"><button onClick={()=>startEdit(p)} className="rounded-md border border-[#DDE2DB] px-3 py-2 text-[10px] font-bold hover:bg-[#F7F8F5]">Edit</button><button onClick={()=>toggleProduct(p)} className="rounded-md border border-[#DDE2DB] px-3 py-2 text-[10px] font-bold hover:bg-[#F7F8F5]">{p.isActive?'Hide':'Show'}</button></div>
        </div>)}
       </div>
      </>}
