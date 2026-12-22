@@ -22,7 +22,7 @@ export default function App(){
  {page==='home'&&<HomePage categories={categories} featuredProducts={featuredProducts.length?featuredProducts:allProducts.slice(0,3)} bestsellerProducts={bestsellerProducts} addingProductId={addingProductId} onNavigate={navigate} onSelectCategory={handleSelectCategory} onViewProduct={handleViewProduct} onAddToCart={p=>handleAddToCart(p)}/>}
  {page==='shop'&&<ShopPage categories={categories} initialCategory={shopCategory} addingProductId={addingProductId} onViewProduct={handleViewProduct} onAddToCart={p=>handleAddToCart(p)}/>}
  {page==='product'&&<ProductDetailPage slug={activeProductSlug} addingProductId={addingProductId} onBackToShop={()=>navigate('shop')} onViewProduct={handleViewProduct} onAddToCart={handleAddToCart}/>}
- {page==='cart'&&<CartPage cart={cart} updatingKey={updatingCartKey} onUpdateQuantity={handleUpdateCartQuantity} onRemoveItem={handleRemoveCartItem} onViewProduct={handleViewProduct} onContinueShopping={()=>navigate('shop')} onProceedToCheckout={()=>navigate('checkout)}/>}
+ {page==='cart'&&<CartPage cart={cart} updatingKey={updatingCartKey} onUpdateQuantity={handleUpdateCartQuantity} onRemoveItem={handleRemoveCartItem} onViewProduct={handleViewProduct} onContinueShopping={()=>navigate('shop')} onProceedToCheckout={()=>navigate('checkout')}/>}
  {page==='checkout'&&<CheckoutPage cart={cart} onBackToCart={()=>navigate('cart')} onOrderCreated={handleOrderCreated}/>}
  {page==='order-success'&&lastOrder&&<OrderSuccessPage order={lastOrder} onContinueShopping={()=>navigate('shop')} onGoHome={()=>navigate('home')}/>}
  {page==='about'&&<AboutPage onShopNow={()=>navigate('shop')}/>}
