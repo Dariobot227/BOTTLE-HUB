@@ -2,6 +2,7 @@ import { useState, FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { CartSummary, Order } from '../types';
 import { formatKES } from '../utils/format';
+import { supabase } from '../lib/supabase';
 
 interface CheckoutPageProps {
   cart: CartSummary;
@@ -28,24 +29,26 @@ export function CheckoutPage({
     setError('');
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName,
-          phoneNumber,
-          email,
-          deliveryLocation,
-          deliveryAddress,
-          instructions,
-        }),
+      const { data, error: orderError } = await supabase.rpc('place_order', {
+        p_customer_name: customerName.trim(),
+        p_phone_number: phoneNumber.trim(),
+        p_delivery_location: deliveryLocation.trim(),
+        p_delivery_address: deliveryAddress.trim(),
+        p_items: cart.items.map((item) => ({ product_id: item.productId, quantity: item.quantity })),
+        p_email: email.trim() || null,
+        p_instructions: instructions.trim() || null,
+        p_delivery_fee: 0,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Could not place your order. Please check your details.');
-        return;
-      }
-      onOrderCreated(data.order, data.cart);
+      if (orderError) throw orderError;
+      const created = Array.isArray(data) ? data[0] : data;
+      const order: Order = {
+        id: created.id, orderNumber: created.order_number, customerName, phoneNumber, email,
+        deliveryLocation, deliveryAddress, instructions, paymentMethod: 'Cash on Delivery',
+        subtotalAmount: Number(created.subtotal), deliveryFee: Number(created.delivery_fee),
+        totalAmount: Number(created.total_amount), status: 'pending', createdAt: new Date().toISOString(),
+        items: cart.items.map((item) => ({ id: item.key, productId: item.productId, productName: item.name, unitPrice: item.unitPrice, quantity: item.quantity, selectedColour: item.selectedColour, selectedCapacity: item.selectedCapacity, subtotal: item.subtotal })),
+      };
+      onOrderCreated(order, { items: [], itemCount: 0, subtotal: 0, deliveryFee: 0, freeDeliveryThreshold: 4500, total: 0 });
     } catch {
       setError('Connection error. Please try submitting your order again.');
     } finally {
