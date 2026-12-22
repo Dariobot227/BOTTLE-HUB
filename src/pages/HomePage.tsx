@@ -9,7 +9,7 @@ interface HomePageProps {
   categories: Category[];
   featuredProducts: Product[];
   bestsellerProducts: Product[];
-  addingProductId: number | null;
+  addingProductId: string | null;
   onNavigate: (page: PageRoute) => void;
   onSelectCategory: (slug: string) => void;
   onViewProduct: (slug: string) => void;
