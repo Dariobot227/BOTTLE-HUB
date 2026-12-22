@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { STORE_CONTACT } from '../utils/format';
+import { supabase } from '../lib/supabase';
 
 export function ContactPage() {
   const [name, setName] = useState('');
@@ -19,17 +20,12 @@ export function ContactPage() {
     setFeedback(null);
     setSubmitting(true);
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone, subject, message }),
+      const { error } = await supabase.from('contact_submissions').insert({
+        name: name.trim(), email: email.trim().toLowerCase(), phone: phone.trim() || null,
+        subject, message: message.trim(),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: 'error', text: data.error || 'Could not send message.' });
-        return;
-      }
-      setFeedback({ type: 'success', text: data.message });
+      if (error) throw error;
+      setFeedback({ type: 'success', text: 'Thanks for reaching out. Your message has been received.' });
       setName('');
       setEmail('');
       setPhone('');
