@@ -4,10 +4,11 @@ import type { Product } from '../types';
 import { formatKES } from '../utils/format';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard } from '../components/ProductCard';
+import { getProduct } from '../lib/supabase';
 
 interface ProductDetailPageProps {
   slug: string;
-  addingProductId: number | null;
+  addingProductId: string | null;
   onBackToShop: () => void;
   onViewProduct: (slug: string) => void;
   onAddToCart: (
@@ -36,11 +37,7 @@ export function ProductDetailPage({
     let cancelled = false;
     setLoading(true);
     setError('');
-    fetch(`/api/products/${encodeURIComponent(slug)}`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Product not found');
-        return res.json();
-      })
+    getProduct(slug)
       .then((data) => {
         if (cancelled) return;
         setProduct(data.product);
