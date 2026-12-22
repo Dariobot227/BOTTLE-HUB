@@ -1,0 +1,6 @@
+{
+  "name": "Bottle Hub",
+  "description": "Minimalist e-commerce storefront for insulated flasks, sports bottles, travel tumblers, and everyday glass bottles with Cash on Delivery checkout, KES pricing, and admin inventory management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
